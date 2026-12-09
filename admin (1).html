@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AdEarn Admin</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--text:#14161f;--muted:#6b7080;--accent:#16a34a;--line:#e4e6ee;--warn:#b45309;--red:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1015;--card:#181b23;--text:#eef0f6;--muted:#9aa0b2;--accent:#22c55e;--line:#2a2e3a;--warn:#f59e0b;--red:#f87171}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 60px}
+.hide{display:none!important}
+.muted{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:11px 14px;font-weight:600;background:var(--accent);color:#fff}
+button.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.red{background:transparent;color:var(--red);border:1px solid var(--red)}
+button:disabled{opacity:.5}
+.top{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.seg{display:flex;gap:8px;margin:8px 0 14px}
+.seg button{flex:1}
+.seg button.off{background:transparent;color:var(--text);border:1px solid var(--line)}
+.amt{font-size:24px;font-weight:700;color:var(--accent)}
+.dest{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0;word-break:break-all;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:12px;color:var(--warn);margin-top:8px}
+.tag{font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>💰 AdEarn Admin</h1>
+
+<div id="login">
+  <button id="g">Google se login karo</button>
+  <div class="note" id="msg"></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="top"><span class="muted" id="who"></span><button class="alt" id="out">Logout</button></div>
+  <div class="seg"><button id="tP">Pending (<span id="nP">0</span>)</button><button id="tD" class="off">Ho chuki</button></div>
+  <div id="list"></div>
+</div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,updateDoc,onSnapshot,serverTimestamp,increment,writeBatch,collection,query,where} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB2p_jDfuJ3Kb4qJAtaxeqSw3RQzENvlpc",
+  authDomain:"adearn71.firebaseapp.com",
+  projectId:"adearn71",
+  storageBucket:"adearn71.firebasestorage.app",
+  messagingSenderId:"210659518193",
+  appId:"1:210659518193:web:4da667ae33615a445dab50"
+});
+const auth=getAuth(app), db=getFirestore(app);
+const $=i=>document.getElementById(i);
+const rs=p=>"₹"+(p/100).toFixed(2);
+let pend=[], done=[], view="p", unsubs=[], users={};
+
+$("g").onclick=async()=>{
+  $("msg").textContent="";
+  try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("msg").textContent="Login nahi hua: "+(e.code||e.message)}
+};
+$("out").onclick=()=>signOut(auth);
+
+async function deny(e){
+  $("msg").textContent=e.code==="permission-denied"?"Ye Google account admin nahi hai.":"Error: "+(e.code||e.message);
+  await signOut(auth);
+}
+
+onAuthStateChanged(auth,user=>{
+  unsubs.forEach(f=>f());unsubs=[];pend=[];done=[];
+  if(!user){$("app").classList.add("hide");$("login").classList.remove("hide");return}
+  $("login").classList.add("hide");$("app").classList.remove("hide");
+  $("who").textContent=user.email;
+  const W=collection(db,"withdrawals");
+  unsubs.push(onSnapshot(query(W,where("status","==","pending")),s=>{pend=s.docs.map(d=>({id:d.id,...d.data()}));render()},deny));
+  unsubs.push(onSnapshot(query(W,where("status","in",["paid","rejected"])),s=>{done=s.docs.map(d=>({id:d.id,...d.data()}));render()},deny));
+});
+
+function setView(v){view=v;$("tP").classList.toggle("off",v!=="p");$("tD").classList.toggle("off",v!=="d");render()}
+$("tP").onclick=()=>setView("p");$("tD").onclick=()=>setView("d");
+
+async function who(uid,el){
+  if(!users[uid]){
+    try{const s=await getDoc(doc(db,"users",uid));users[uid]=s.exists()?s.data().name+" · "+s.data().email:uid}catch(e){users[uid]=uid}
+  }
+  el.textContent=users[uid];
+}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+
+function render(){
+  $("nP").textContent=pend.length;
+  const L=$("list");L.innerHTML="";
+  const rows=(view==="p"?pend:done).slice().sort((a,b)=>(b.ts?.seconds||0)-(a.ts?.seconds||0));
+  if(!rows.length){L.appendChild(el("p","muted",view==="p"?"Koi pending request nahi.":"Abhi koi purani request nahi."));return}
+  rows.forEach(r=>{
+    const c=el("div","card");
+    c.appendChild(el("div","amt",rs(r.amt)));
+    const u=el("div","muted","…");c.appendChild(u);who(r.uid,u);
+    c.appendChild(el("div","muted",(r.method==="upi"?"UPI":"Bank")+" · "+(r.ts?r.ts.toDate().toLocaleString("en-IN"):"")));
+    c.appendChild(el("div","dest",r.dest));
+    if(view==="p"){
+      const a=el("div","acts");
+      const cp=el("button","alt","Copy");
+      cp.onclick=async()=>{try{await navigator.clipboard.writeText(r.dest);cp.textContent="Copy ho gaya ✓"}catch(e){cp.textContent="Copy nahi hua"}};
+      const pd=el("button","","Paid ✓");
+      pd.onclick=async()=>{
+        if(!confirm(rs(r.amt)+" bhej diye? Isse request Paid ho jayegi."))return;
+        pd.disabled=true;
+        try{await updateDoc(doc(db,"withdrawals",r.id),{status:"paid",doneAt:serverTimestamp()})}
+        catch(e){alert("Fail: "+(e.code||e.message));pd.disabled=false}
+      };
+      const rj=el("button","red","Reject");
+      rj.onclick=async()=>{
+        if(!confirm("Reject karein? "+rs(r.amt)+" user ke wallet mein wapas chale jayenge."))return;
+        rj.disabled=true;
+        try{
+          const b=writeBatch(db);
+          b.update(doc(db,"withdrawals",r.id),{status:"rejected",doneAt:serverTimestamp()});
+          b.update(doc(db,"users",r.uid),{bal:increment(r.amt),refund:r.id});
+          await b.commit();
+        }catch(e){alert("Fail: "+(e.code||e.message));rj.disabled=false}
+      };
+      a.appendChild(cp);a.appendChild(pd);a.appendChild(rj);c.appendChild(a);
+    }else{
+      const t=el("div","tag",r.status==="paid"?"✓ PAID":"✗ REJECTED");
+      t.style.color=r.status==="paid"?"var(--accent)":"var(--red)";
+      c.appendChild(t);
+    }
+    L.appendChild(c);
+  });
+}
+</script>
+</body>
+</html>
