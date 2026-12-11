@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#16a34a">
+  <link rel="apple-touch-icon" href="icon-192.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AdEarn</title>
@@ -217,5 +220,10 @@ $("wd").onclick=async()=>{
   $("wd").disabled=false;
 };
 </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/adearn/sw.js', { scope: '/adearn/' });
+  }
+  </script>
 </body>
 </html>
