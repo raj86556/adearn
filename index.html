@@ -175,26 +175,35 @@ function tab(n){
   $("bAd").classList.toggle("on",n==="ad");$("bWal").classList.toggle("on",n==="wal");
 }
 $("bAd").onclick=()=>tab("ad");$("bWal").onclick=()=>tab("wal");
-
-$("watch").onclick=()=>{
-  if(!D||todayCnt()>=DAILY)return;
-  left=DUR;$("t").textContent=left;$("ap").style.width="0";
-  $("close").disabled=true;$("close").textContent="Wait karein…";$("modal").classList.add("on");
-  timer=setInterval(()=>{
-    left--;$("t").textContent=Math.max(left,0);$("ap").style.width=((DUR-left)/DUR*100)+"%";
-    if(left<=0){clearInterval(timer);$("close").disabled=false;$("close").textContent="Reward lein ✓"}
-  },1000);
-};
-$("close").onclick=async()=>{
-  if(left>0)return;
+  
+async function grantReward(){
   $("close").disabled=true;
   try{
     await updateDoc(doc(db,"users",U.uid),{bal:increment(REWARD),cnt:todayCnt()+1,dayNo:dayNo(),lastAd:serverTimestamp()});
     $("amsg").textContent="";
   }catch(e){$("amsg").textContent="Reward nahi mila, dobara try karein ("+(e.code||"error")+")"}
   $("modal").classList.remove("on");
+}
+$("watch").onclick=()=>{
+  if(!D||todayCnt()>=DAILY)return;
+  if(window.AndroidAds){
+    window.onAdReward=async function(success){
+      if(success){ await grantReward(); }
+    };
+    window.AndroidAds.showRewardedAd();
+    return;
+  }
+  left=DUR;$("t").textContent=left;$("ap").style.width="0";
+  $("close").disabled=true;$("close").textContent="Wait karein…";$("modal").classList.add("on");
+  timer=setInterval(()=>{
+    left--;$("t").textContent=left;$("ap").style.width=((DUR-left)/DUR*100)+"%";
+    if(left<=0){clearInterval(timer);$("close").disabled=false;$("close").textContent="Reward lein ✓"}
+  },1000);
 };
-
+$("close").onclick=async()=>{
+  if(left>0)return;
+  await grantReward();
+};
 function setMode(m){mode=m;$("fU").classList.toggle("hide",m!=="upi");$("fB").classList.toggle("hide",m!=="bank");
   $("mU").classList.toggle("off",m!=="upi");$("mB").classList.toggle("off",m!=="bank")}
 $("mU").onclick=()=>setMode("upi");$("mB").onclick=()=>setMode("bank");
