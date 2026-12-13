@@ -1,11 +1,14 @@
 package com.adearn.app
 
 import android.annotation.SuppressLint
+import android.app.Dialog
 import android.os.Bundle
+import android.os.Message
 import android.util.Log
 import android.view.KeyEvent
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -25,10 +28,15 @@ class MainActivity : AppCompatActivity() {
     private val siteUrl = "https://raj86556.github.io/adearn/"
     private val rewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
 
+    private val normalChromeUA =
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var progressBar: ProgressBar
     private var rewardedAd: RewardedAd? = null
+    private var popupDialog: Dialog? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,14 +53,11 @@ class MainActivity : AppCompatActivity() {
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
         webView.settings.setSupportZoom(false)
-
-        // Make the WebView look like a normal Chrome browser so Google
-        // allows sign-in inside it (Google blocks logins when it detects
-        // an embedded "WebView" user agent).
-        val normalChromeUA =
-            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
-            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         webView.settings.userAgentString = normalChromeUA
+
+        // Needed so Firebase's signInWithPopup can actually open a popup
+        webView.settings.javaScriptCanOpenWindowsAutomatically = true
+        webView.settings.setSupportMultipleWindows(true)
 
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -60,13 +65,10 @@ class MainActivity : AppCompatActivity() {
         webView.addJavascriptInterface(AdBridge(), "AndroidAds")
 
         webView.webViewClient = object : WebViewClient() {
-
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                // Let everything, including Google login, load inside
-                // this same WebView (no separate Custom Tab anymore).
                 return false
             }
 
@@ -80,11 +82,42 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        webView.webChromeClient = object : android.webkit.WebChromeClient() {
+        webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
                 progressBar.visibility = ProgressBar.VISIBLE
                 progressBar.progress = newProgress
                 if (newProgress >= 100) progressBar.visibility = ProgressBar.GONE
+            }
+
+            override fun onCreateWindow(
+                view: WebView,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: Message
+            ): Boolean {
+                val popupWebView = WebView(this@MainActivity)
+                popupWebView.settings.javaScriptEnabled = true
+                popupWebView.settings.domStorageEnabled = true
+                popupWebView.settings.userAgentString = normalChromeUA
+
+                val dialog = Dialog(this@MainActivity, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+                dialog.setContentView(popupWebView)
+                dialog.setCancelable(true)
+                dialog.show()
+                popupDialog = dialog
+
+                popupWebView.webViewClient = WebViewClient()
+                popupWebView.webChromeClient = object : WebChromeClient() {
+                    override fun onCloseWindow(window: WebView) {
+                        dialog.dismiss()
+                        popupDialog = null
+                    }
+                }
+
+                val transport = resultMsg.obj as WebView.WebViewTransport
+                transport.webView = popupWebView
+                resultMsg.sendToTarget()
+                return true
             }
         }
 
@@ -164,6 +197,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        popupDialog?.let {
+            it.dismiss()
+            popupDialog = null
+            return true
+        }
         if (keyCode == KeyEvent.KEYCODE_BACK && webView.canGoBack()) {
             webView.goBack()
             return true
