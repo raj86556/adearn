@@ -1,10 +1,10 @@
 package com.adearn.app
 
 import android.annotation.SuppressLint
-import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -12,7 +12,6 @@ import android.webkit.WebViewClient
 import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -47,6 +46,17 @@ class MainActivity : AppCompatActivity() {
         webView.settings.databaseEnabled = true
         webView.settings.setSupportZoom(false)
 
+        // Make the WebView look like a normal Chrome browser so Google
+        // allows sign-in inside it (Google blocks logins when it detects
+        // an embedded "WebView" user agent).
+        val normalChromeUA =
+            "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
+            "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+        webView.settings.userAgentString = normalChromeUA
+
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
         webView.addJavascriptInterface(AdBridge(), "AndroidAds")
 
         webView.webViewClient = object : WebViewClient() {
@@ -55,11 +65,8 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): Boolean {
-                val url = request.url.toString()
-                if (url.contains("accounts.google.com") || url.contains("oauth2")) {
-                    openInCustomTab(url)
-                    return true
-                }
+                // Let everything, including Google login, load inside
+                // this same WebView (no separate Custom Tab anymore).
                 return false
             }
 
@@ -88,11 +95,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         loadRewardedAd()
-    }
-
-    private fun openInCustomTab(url: String) {
-        val intent = CustomTabsIntent.Builder().build()
-        intent.launchUrl(this, Uri.parse(url))
     }
 
     private fun loadRewardedAd() {
