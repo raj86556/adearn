@@ -26,7 +26,7 @@ import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 class MainActivity : AppCompatActivity() {
 
     private val siteUrl = "https://raj86556.github.io/adearn/"
-    private val rewardedAdUnitId = "ca-app-pub-3940256099942544/5224354917"
+    private val rewardedAdUnitId = "ca-app-pub-6683974564746685/5228372293"
 
     private val normalChromeUA =
         "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 " +
