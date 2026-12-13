@@ -12,9 +12,9 @@
         android:usesCleartextTraffic="false">
 
         <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
-
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="ca-app-pub-6683974564746685~3671748041" />
+         
         <activity
             android:name=".MainActivity"
             android:exported="true"
