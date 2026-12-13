@@ -49,7 +49,7 @@ li:last-child{border:0}
 <section id="s1" class="login">
   <div style="font-size:56px">💰</div>
   <h1>AdEarn</h1>
-  <p class="muted">Ad dekho, wallet mein paise judein.<br>Har ad ke ₹0.10, ₹100 hone par withdraw.</p>
+  <p class="muted">Ad dekho, wallet mein paise judein.<br>Har ad ke ₹0.04, ₹100 hone par withdraw.</p>
   <div class="card" style="margin-top:22px">
     <button class="g" id="gbtn">Google se continue karo</button>
     <div class="note" id="lmsg"></div>
@@ -64,11 +64,11 @@ li:last-child{border:0}
     <div class="card">
       <div class="muted">Balance</div>
       <div class="bal b">₹0.00</div>
-      <div class="muted">Aaj ke ads: <b id="cnt">0</b>/50 · Har ad: ₹0.10</div>
+      <div class="muted">Aaj ke ads: <b id="cnt">0</b>/100 · Har ad: ₹0.04</div>
       <div class="bar"><i id="dp"></i></div>
     </div>
     <div class="card">
-      <button id="watch">▶ Ad dekho, ₹0.10 kamao</button>
+      <button id="watch">▶ Ad dekho, ₹0.04 kamao</button>
       <div class="note" id="amsg"></div>
     </div>
   </div>
@@ -123,7 +123,7 @@ const app=initializeApp({
   appId:"1:210659518193:web:4da667ae33615a445dab50"
 });
 const auth=getAuth(app), db=getFirestore(app);
-const REWARD=10, MIN=10000, DAILY=50, DUR=15;
+const REWARD=4, MIN=10000, DAILY=100, DUR=15;
 const $=i=>document.getElementById(i);
 const rs=p=>"₹"+(p/100).toFixed(2);
 const dayNo=()=>Math.floor((Date.now()+19800000)/86400000); // IST din
