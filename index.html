@@ -129,6 +129,18 @@ const rs=p=>"₹"+(p/100).toFixed(2);
 const dayNo=()=>Math.floor((Date.now()+19800000)/86400000); // IST din
 let U=null, D=null, unsubs=[], timer=null, left=0, mode="upi";
 
+  let maintOn=false, maintMsg="";
+try{
+  const cfgSnap=await getDoc(doc(db,"config","app"));
+  if(cfgSnap.exists() && cfgSnap.data().enabled===false){
+    maintOn=true;
+    maintMsg=cfgSnap.data().message||"Thodi der baad try karein.";
+  }
+}catch(e){}
+if(maintOn){
+  document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui"><div><div style="font-size:48px">🛠️</div><h2>App abhi band hai</h2><p>'+maintMsg+'</p></div></div>';
+  throw new Error("maintenance");
+}
 $("gbtn").onclick=async()=>{
   $("lmsg").textContent="";
   try{await signInWithPopup(auth,new GoogleAuthProvider())}
