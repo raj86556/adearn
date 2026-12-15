@@ -132,12 +132,11 @@ let U=null, D=null, unsubs=[], timer=null, left=0, mode="upi";
   let maintOn=false, maintMsg="";
 try{
   const cfgSnap=await getDoc(doc(db,"config","app"));
-  alert("DEBUG: exists="+cfgSnap.exists()+" | data="+JSON.stringify(cfgSnap.data()));
   if(cfgSnap.exists() && cfgSnap.data().enabled===false){
     maintOn=true;
     maintMsg=cfgSnap.data().message||"Thodi der baad try karein.";
   }
-}catch(e){alert("DEBUG ERROR: "+(e.code||"")+" "+(e.message||""))}
+}catch(e){}
   
 if(maintOn){
   document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui"><div><div style="font-size:48px">🛠️</div><h2>App abhi band hai</h2><p>'+maintMsg+'</p></div></div>';
