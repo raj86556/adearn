@@ -136,7 +136,7 @@ try{
     maintOn=true;
     maintMsg=cfgSnap.data().message||"Thodi der baad try karein.";
   }
-}catch(e){}
+}catch(e){alert("Maint check error: "+e.code+" "+e.message)}
 if(maintOn){
   document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui"><div><div style="font-size:48px">🛠️</div><h2>App abhi band hai</h2><p>'+maintMsg+'</p></div></div>';
   throw new Error("maintenance");
