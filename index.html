@@ -118,6 +118,11 @@ li:last-child{border:0}
   </div>
 </div>
 
+  <script>
+window.addEventListener('error', function(e){
+  alert('JS ERROR: ' + e.message + ' | line ' + e.lineno + ' col ' + e.colno);
+});
+  </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
