@@ -249,27 +249,16 @@ $("spinBtn").onclick=()=>{
     doSpin();
   }
 };
-function setMode(m){mode=m;$("fU").classList.toggle("hide",m!=="upi");$("fB").classList.toggle("hide",m!=="bank");
-  $("mU").classList.toggle("off",m!=="upi");$("mB").classList.toggle("off",m!=="bank")}
-$("mU").onclick=()=>setMode("upi");$("mB").onclick=()=>setMode("bank");
-
 $("wd").onclick=async()=>{
-  const m=$("wdMsg");let dest="";
-  if(mode==="upi"){
-    const u=$("upi").value.trim();
-    if(!/^[\w.\-]{2,}@[\w]{2,}$/.test(u)){m.textContent="Sahi UPI ID daaliye.";return}
-    dest=u;
-  }else{
-    const n=$("bn").value.trim(),a=$("ac").value.trim(),f=$("ifsc").value.trim().toUpperCase();
-    if(n.length<2||!/^\d{9,18}$/.test(a)||!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f)){m.textContent="Naam, account number (9-18 ank) aur sahi IFSC daaliye.";return}
-    dest=n+" | "+a+" | "+f;
-  }
-  if(!D||D.bal<MIN){m.textContent="Withdraw ke liye kam se kam ₹100 chahiye.";return}
+  const m=$("wdMsg");
+  const mob=$("mob").value.trim();
+  if(!/^[6-9]\d{9}$/.test(mob)){m.textContent="Sahi 10 digit mobile number daaliye.";return}
+  if(!D||D.bal<MIN){m.textContent="Recharge ke liye kam se kam ₹100 chahiye.";return}
   const n=(D.wd||0)+1, b=writeBatch(db);
-  b.set(doc(db,"withdrawals",U.uid+"_"+n),{uid:U.uid,amt:D.bal,method:mode,dest:dest,status:"pending",ts:serverTimestamp()});
+  b.set(doc(db,"withdrawals",U.uid+"_"+n),{uid:U.uid,amt:D.bal,method:"recharge",dest:mob,status:"pending",ts:serverTimestamp()});
   b.update(doc(db,"users",U.uid),{bal:0,wd:n});
   $("wd").disabled=true;
-  try{await b.commit();m.textContent="Request bhej di gayi. Payment 24-48 ghante mein hoga."}
+  try{await b.commit();m.textContent="Request bhej di gayi. Recharge 24-48 ghante mein ho jayega."}
   catch(e){m.textContent="Request fail hui ("+(e.code||"error")+"). Dobara try karein."}
   $("wd").disabled=false;
 };
