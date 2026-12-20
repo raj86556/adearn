@@ -94,10 +94,19 @@ li:last-child{border:0}
     </div>
     <div class="card"><b>Withdraw requests</b><ul id="hist"></ul></div>
   </div>
+        <div id="tSpin" class="hide">
+        <div class="card" style="text-align:center">
+          <b>Spin Wheel</b>
+          <div class="muted" style="margin-top:4px">Spin karo, coins jeeto!</div>
+          <div id="wheel" style="width:200px;height:200px;border-radius:50%;margin:20px auto;background:conic-gradient(#6366f1 0deg 90deg,#ec4899 90deg 180deg,#6366f1 180deg 270deg,#ec4899 270deg 360deg);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px;transition:transform 4s cubic-bezier(.17,.67,.12,.99)">₹0.04</div>
+          <button id="spinBtn">🎡 Spin karo</button>
+          <div class="note" id="spinMsg"></div>
+        </div>
+        </div>
 </section>
 </div>
 
-<div class="tabs hide" id="tabs"><button id="bAd" class="on">▶ Ad dekho</button><button id="bWal">👛 Wallet</button></div>
+<div class="tabs hide" id="tabs"><button id="bAd" class="on">▶ Ad dekho</button><button id="bSpin">🎡 Spin</button><button id="bWal">👛 Wallet</button></div>
 
 <div class="modal" id="modal">
   <div class="ad">
@@ -118,6 +127,7 @@ const app=initializeApp({
   apiKey:"AIzaSyB2p_jDfuJ3Kb4qJAtaxeqSw3RQzENvlpc",
   authDomain:"adearn71.firebaseapp.com",
   projectId:"adearn71",
+  
   storageBucket:"adearn71.firebasestorage.app",
   messagingSenderId:"210659518193",
   appId:"1:210659518193:web:4da667ae33615a445dab50"
@@ -183,12 +193,12 @@ function render(){
   $("watch").disabled=c>=DAILY;
   $("amsg").textContent=c>=DAILY?"Aaj ki limit poori. Kal wapas aaiye!":"";
 }
-function tab(n){
-  $("tAd").classList.toggle("hide",n!=="ad");$("tWal").classList.toggle("hide",n!=="wal");
-  $("bAd").classList.toggle("on",n==="ad");$("bWal").classList.toggle("on",n==="wal");
+  function tab(n){
+  $("tAd").classList.toggle("hide",n!=="ad");$("tWal").classList.toggle("hide",n!=="wal");$("tSpin").classList.toggle("hide",n!=="spin");
+  $("bAd").classList.toggle("on",n==="ad");$("bWal").classList.toggle("on",n==="wal");$("bSpin").classList.toggle("on",n==="spin");
 }
-$("bAd").onclick=()=>tab("ad");$("bWal").onclick=()=>tab("wal");
-  
+$("bAd").onclick=()=>tab("ad");$("bWal").onclick=()=>tab("wal");$("bSpin").onclick=()=>tab("spin");
+}
 async function grantReward(){
   $("close").disabled=true;
   try{
@@ -216,6 +226,29 @@ $("watch").onclick=()=>{
 $("close").onclick=async()=>{
   if(left>0)return;
   await grantReward();
+};
+
+$("spinBtn").onclick=()=>{
+  if(!D||todayCnt()>=DAILY){ $("spinMsg").textContent="Aaj ki limit poori ho gayi."; return; }
+  const doSpin=()=>{
+    const deg=1800+Math.floor(Math.random()*360);
+    $("wheel").style.transform="rotate("+deg+"deg)";
+    setTimeout(async()=>{
+      await grantReward();
+      $("spinMsg").textContent="🎉 Aapko "+rs(REWARD)+" mile!";
+      $("spinBtn").disabled=false;
+    },4200);
+  };
+  $("spinBtn").disabled=true;
+  $("spinMsg").textContent="";
+  if(window.AndroidAds){
+    window.onAdReward=function(success){
+      if(success){ doSpin(); } else { $("spinBtn").disabled=false; }
+    };
+    window.AndroidAds.showRewardedAd();
+  }else{
+    doSpin();
+  }
 };
 function setMode(m){mode=m;$("fU").classList.toggle("hide",m!=="upi");$("fB").classList.toggle("hide",m!=="bank");
   $("mU").classList.toggle("off",m!=="upi");$("mB").classList.toggle("off",m!=="bank")}
