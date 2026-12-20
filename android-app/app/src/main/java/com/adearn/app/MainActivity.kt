@@ -143,11 +143,6 @@ class MainActivity : AppCompatActivity() {
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     Log.e("AdEarn", "Rewarded ad failed to load: ${error.message}")
                     rewardedAd = null
-                    Toast.makeText(
-    this@MainActivity,
-    "Ad load fail: code=${error.code} - ${error.message}",
-    Toast.LENGTH_LONG
-).show()
                 }
             }
         )
